@@ -1,5 +1,23 @@
 require "test_helper"
 
+# workaround start
+# Capybara 3.40 workaround to invalid browser clearing storage with origin "*"
+# To be removed once Capybara fix it.
+require "capybara/selenium/driver"
+module ChromeStorageClearing
+  private
+
+  def execute_cdp(cmd, params = {})
+    return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super("Network.clearBrowserCookies")
+    origin = session&.server&.base_url
+    super(cmd, params.merge(origin: origin)) if origin
+  end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend ChromeStorageClearing
+# workaround end
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
 
